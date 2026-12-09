@@ -139,10 +139,16 @@ then add to the environment in `wrangler.jsonc`:
 on disk.
 
 However much traffic arrives, the Worker keeps the bucket inside R2's free tier:
-at most 5 GB stored, 500 uploads and 30,000 photos served a day (`R2_BUDGET`
+at most 4 GB stored, 500 uploads and 30,000 photos served a day (`R2_BUDGET`
 in `src/lib/coverPhotos.ts`, ledger in migrations 0007 and 0008). Past a
 limit, uploads answer 503 or 507 and photos 503, and the pages fall back
 silently to the emoji cover.
+
+R2's free tier belongs to the whole Cloudflare account, and this account also
+runs treblewise's contributions Worker, with a budget of its own (5 GB, 100
+uploads and 300 downloads a day; `CONTRIB_BUDGET` in treblewise's
+`apps/contributions/src/index.ts`). The two must add up to less than the free
+tier: raising either one means checking the other.
 
 ## Issuing licences
 

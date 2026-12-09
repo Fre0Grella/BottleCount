@@ -29,8 +29,12 @@ import { newToken } from './tokens';
  * a calendar-month counter could put two full months in one bill.
  */
 export const R2_BUDGET = {
-  /** Half the free 10 GB, so a miscount or a race cannot get near it. */
-  storageBytes: 5_000_000_000,
+  /**
+   * 4 of the free 10 GB. R2's free tier is the whole account's, and the account
+   * also runs treblewise's contributions, which keep 5: together 9, so a
+   * miscount or a race cannot get near it. Raising either means checking both.
+   */
+  storageBytes: 4_000_000_000,
   /** Uploads (Class A). 31 days of them is 15,500, under 2% of 1M. */
   writesPerDay: 500,
   /**

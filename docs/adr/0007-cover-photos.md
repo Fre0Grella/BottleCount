@@ -87,9 +87,12 @@ provider joins the stack.
 
   | Free allowance (monthly) | Budget                   | Worst bill (any 31 days) |
   | ------------------------ | ------------------------ | ------------------------ |
-  | 10 GB stored             | 5 GB stored, at any time | 5 GB                     |
+  | 10 GB stored             | 4 GB stored, at any time | 4 GB                     |
   | 1M Class A (writes)      | 500 uploads a day        | 15,500                   |
   | 10M Class B (reads)      | 30,000 photos served/day | 930,000                  |
+
+  Storage was 5 GB until 2026-12-09, when it went to 4 GB: the account's free
+  tier is shared with treblewise's photo contributions, which keep 5 GB.
 
   The limits are **daily** because Cloudflare bills from the account's billing
   date, not the calendar month: a monthly counter could let two full months land
