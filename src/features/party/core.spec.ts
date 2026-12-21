@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { calculate, planFor, runsBar, venueFeeFor } from './core';
+import {
+  calculate,
+  offersTab,
+  planFor,
+  runsBar,
+  sellsTickets,
+  venueFeeFor,
+} from './core';
 import type { Catalog, Settings } from '../../lib/types';
 
 const catalog: Catalog = {
@@ -58,7 +65,35 @@ describe('runsBar', () => {
   });
 });
 
+describe('sellsTickets', () => {
+  it('is true unless the host turned tickets off', () => {
+    expect(sellsTickets({})).toBe(true);
+    expect(sellsTickets({ ticketing: true })).toBe(true);
+    expect(sellsTickets({ ticketing: false })).toBe(false);
+  });
+});
+
+describe('offersTab', () => {
+  const tabs = (p: { barManaged?: boolean; ticketing?: boolean }) =>
+    ['plan', 'menu', 'shop', 'guests', 'preview'].filter((t) =>
+      offersTab(p, t),
+    );
+
+  it('offers each mode only its tabs', () => {
+    expect(tabs({})).toEqual(['plan', 'menu', 'shop', 'guests', 'preview']);
+    expect(tabs({ ticketing: false })).toEqual(['plan', 'menu', 'shop']);
+    expect(tabs({ barManaged: false })).toEqual(['plan', 'guests', 'preview']);
+  });
+});
+
 describe('planFor', () => {
+  it('counts no ticket revenue without tickets, but keeps the drinks', () => {
+    const r = calculate(planFor(settings(), true, false), catalog);
+
+    expect(r.revenue).toBe(0);
+    expect(r.shopping_list.length).toBeGreaterThan(0);
+  });
+
   it('leaves the plan alone when the host runs the bar', () => {
     const s = settings();
     expect(planFor(s, true)).toBe(s);

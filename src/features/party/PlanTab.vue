@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useStore } from '../../store/store';
 import { COVERS, coverOf } from './covers';
 import { VIBES, BUFFERS } from './planPresets';
-import { runsBar } from './core';
+import { runsBar, sellsTickets } from './core';
 import {
   MAX_GUESTS,
   capFromInput,
@@ -49,6 +49,9 @@ const p = computed(() => store.activeParty());
 
 /** False when the venue runs the bar: the drink settings below go away. */
 const planningDrinks = computed(() => (p.value ? runsBar(p.value) : true));
+
+/** False when the host only plans drinks: tickets, guests and payments go. */
+const ticketing = computed(() => (p.value ? sellsTickets(p.value) : true));
 
 const isPhone = computed(store.isPhone);
 
@@ -155,13 +158,18 @@ const costFields = computed(
     icon: IconName;
     inputmode: 'numeric' | 'decimal';
   }[] => [
-    {
-      key: 'ticket_price',
-      label: 'Ticket price',
-      sub: 'per person',
-      icon: 'ticket',
-      inputmode: 'numeric',
-    },
+    // No ticket price when the party sells no tickets.
+    ...(ticketing.value
+      ? [
+          {
+            key: 'ticket_price' as const,
+            label: 'Ticket price',
+            sub: 'per person',
+            icon: 'ticket' as const,
+            inputmode: 'numeric' as const,
+          },
+        ]
+      : []),
     {
       key: 'venue_cost',
       label: 'Venue cost',
@@ -189,7 +197,14 @@ const costFields = computed(
 );
 
 const pnl = computed(() =>
-  p.value ? pnlRows(store.calc(), p.value.settings, planningDrinks.value) : [],
+  p.value
+    ? pnlRows(
+        store.calc(),
+        p.value.settings,
+        planningDrinks.value,
+        ticketing.value,
+      )
+    : [],
 );
 </script>
 
@@ -290,6 +305,7 @@ const pnl = computed(() =>
 
     <!-- ── 2b. For your guests ──────────────────────────────────────── -->
     <PartyDetailsCard
+      v-if="ticketing"
       :details="p.details"
       :group-chat="p.groupChat"
       :phone="isPhone"
@@ -382,6 +398,25 @@ const pnl = computed(() =>
         </div>
       </div>
 
+      <!-- tickets and guests -->
+      <Toggle
+        :model-value="ticketing"
+        icon="ticket"
+        class="setting tickets"
+        :class="{ 'is-on': ticketing }"
+        @update:model-value="store.toggleTicketing()"
+      >
+        Tickets &amp; guests
+        <template #description>
+          <template v-if="ticketing">
+            Guest list, invites, tickets and payments. Turn off if you only plan
+            the drinks
+          </template>
+          <template v-else>
+            Off: just the drinks. Turn on to sell tickets and invite guests
+          </template>
+        </template>
+      </Toggle>
       <!-- who runs the bar -->
       <Toggle
         :model-value="!planningDrinks"
@@ -496,7 +531,7 @@ const pnl = computed(() =>
     </Card>
 
     <!-- ── 5. Getting paid ───────────────────────────────────────────── -->
-    <PaymentSettings />
+    <PaymentSettings v-if="ticketing" />
   </div>
 </template>
 
@@ -758,6 +793,11 @@ const pnl = computed(() =>
 .cap__unit {
   font-size: 11px;
   color: var(--faint);
+}
+
+/* The bar switch always follows it. */
+.tickets {
+  margin-bottom: 20px;
 }
 
 /* With the venue running the bar nothing follows it in the card. */

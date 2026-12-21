@@ -1,7 +1,7 @@
 import { formatEuro, formatEuroRange } from '../../lib/display';
 import type { IconName } from '../../lib/icons';
 import type { CalculationResult, Party, Settings } from '../../lib/types';
-import { runsBar } from './core';
+import { runsBar, sellsTickets } from './core';
 
 /**
  * The Plan tab's rules: how many guests a party may have, what a typed-in
@@ -68,6 +68,15 @@ export function amountFromInput(key: CostKey, raw: string): number {
   return key === 'venue_fee_per_person' ? Math.max(0, n) : n;
 }
 
+/**
+ * The expected profit, or — with no tickets, so no revenue — the total cost,
+ * which is what is left of it.
+ */
+export function bottomLine(r: CalculationResult, ticketing: boolean): number {
+  const profit = (r.profit_min + r.profit_max) / 2;
+  return ticketing ? profit : -profit;
+}
+
 /** A line of the "If everyone comes" summary. */
 export interface PnlRow {
   label: string;
@@ -79,15 +88,17 @@ export interface PnlRow {
 /**
  * The "If everyone comes" summary: revenue, what it costs, the profit. Drinks
  * drop out when the venue runs the bar, the venue fee when there is none.
+ * Without tickets there is no revenue, so the bottom line is the total cost.
  */
 export function pnlRows(
   r: CalculationResult,
   settings: Pick<Settings, 'guests' | 'venue_fee_per_person'>,
   planningDrinks: boolean,
+  ticketing = true,
 ): PnlRow[] {
-  const rows: PnlRow[] = [
-    { label: 'Ticket revenue', amount: r.revenue, kind: 'revenue' },
-  ];
+  const rows: PnlRow[] = ticketing
+    ? [{ label: 'Ticket revenue', amount: r.revenue, kind: 'revenue' }]
+    : [];
   if (planningDrinks) {
     rows.push({
       label: 'Drinks',
@@ -104,8 +115,8 @@ export function pnlRows(
     });
   }
   rows.push({
-    label: 'Net profit',
-    amount: (r.profit_min + r.profit_max) / 2,
+    label: ticketing ? 'Net profit' : 'Total cost',
+    amount: bottomLine(r, ticketing),
     kind: 'profit',
   });
   return rows;
@@ -126,9 +137,12 @@ function euroSpan(a: number, b: number): string {
   return Math.abs(a - b) < 1 ? formatEuro(a) : formatEuroRange(a, b);
 }
 
-/** Spend, revenue, profit and break-even for the KPI bar. */
+/**
+ * Spend, revenue, profit and break-even for the KPI bar. Without tickets only
+ * the spend means anything.
+ */
 export function partyKpis(
-  p: Pick<Party, 'barManaged' | 'settings'>,
+  p: Pick<Party, 'barManaged' | 'ticketing' | 'settings'>,
   r: CalculationResult,
 ): Kpi[] {
   const { guests, ticket_price } = p.settings;
@@ -150,8 +164,16 @@ export function partyKpis(
         sub: 'venue + equipment',
       };
 
+  const spendKpi: Kpi = {
+    label: 'Spend',
+    icon: 'cart',
+    ...spend,
+    tone: 'plain',
+  };
+  if (!sellsTickets(p)) return [spendKpi];
+
   return [
-    { label: 'Spend', icon: 'cart', ...spend, tone: 'plain' },
+    spendKpi,
     {
       label: 'Revenue',
       icon: 'euro',

@@ -15,14 +15,41 @@ export function runsBar(party: { barManaged?: boolean }): boolean {
 }
 
 /**
+ * Whether the party sells tickets and invites guests through the app. Absent
+ * means yes, for the same reason as `runsBar`.
+ */
+export function sellsTickets(party: { ticketing?: boolean }): boolean {
+  return party.ticketing !== false;
+}
+
+/**
+ * Whether the party offers a tab. The drink tabs go when the venue runs the
+ * bar, the guest list and invite preview when there are no tickets.
+ */
+export function offersTab(
+  party: { barManaged?: boolean; ticketing?: boolean },
+  tab: string,
+): boolean {
+  if (tab === 'menu' || tab === 'shop') return runsBar(party);
+  if (tab === 'guests' || tab === 'preview') return sellsTickets(party);
+  return true;
+}
+
+/**
  * The settings a party's numbers are calculated from.
  *
  * When the venue runs the bar there is nothing to buy, so the menu and extras
  * are left out here rather than deleted from the party — which is what makes
- * the switch reversible. Fixed costs and ticket revenue still count.
+ * the switch reversible. Fixed costs and ticket revenue still count. Without
+ * ticketing there is no ticket revenue, the same way.
  */
-export function planFor(settings: Settings, barManaged: boolean): Settings {
-  return barManaged ? settings : { ...settings, menu: {}, extras: {} };
+export function planFor(
+  settings: Settings,
+  barManaged: boolean,
+  ticketing = true,
+): Settings {
+  const s = barManaged ? settings : { ...settings, menu: {}, extras: {} };
+  return ticketing ? s : { ...s, ticket_price: 0 };
 }
 
 /** The per-person venue fee, or 0 for a party saved before it existed. */

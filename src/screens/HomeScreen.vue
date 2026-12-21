@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useStore } from '../store/store';
 import { coverOf } from '../features/party/covers';
 import { photoSrc } from '../features/party/coverPhotoEdits';
 import { usePhotoLoads } from '../features/party/photoLoads';
-import { runsBar } from '../features/party/core';
+import { runsBar, sellsTickets } from '../features/party/core';
+import { bottomLine } from '../features/party/plan';
 import { formatLocalDate } from '../lib/dates';
 import { formatEuro, segColor, venueWhere } from '../lib/display';
 import Icon from '../components/ui/Icon.vue';
@@ -12,9 +13,17 @@ import IconTile from '../components/ui/IconTile.vue';
 import Logo from '../components/ui/Logo.vue';
 import AppFooter from '../components/site/AppFooter.vue';
 import AccountButton from '../features/account/AccountButton.vue';
+import PartyModeModal from '../features/party/PartyModeModal.vue';
+import type { PartyMode } from '../features/party/partyDefaults';
 import type { Party } from '../lib/types';
 
 const store = useStore();
+
+const choosingMode = ref(false);
+function createWithMode(mode: PartyMode): void {
+  choosingMode.value = false;
+  void store.createParty(mode);
+}
 
 const base = import.meta.env.BASE_URL as string;
 
@@ -40,10 +49,14 @@ interface PartyCard {
   where: string;
   dateLabel: string;
   guests: number;
-  accepted: number;
+  /** Confirmed guests, or null for a party without tickets. */
+  accepted: number | null;
+  /** The expected profit, or the total cost for a party without tickets. */
   profit: string;
   /** Whether the expected profit is a loss, which shows in red. */
   loss: boolean;
+  /** Whether `profit` is a profit at all: a total cost is not coloured. */
+  ticketing: boolean;
   bar: { w: string; c: string }[];
   party: Party;
 }
@@ -65,8 +78,8 @@ const partyCards = computed<PartyCard[]>(() => {
 
     const accepted = p.invites.filter((i) => i.status === 'confirmed').length;
     const r = store.calcForParty(p);
-    const avgProfit = (r.profit_min + r.profit_max) / 2;
-    const profit = formatEuro(avgProfit);
+    const ticketing = sellsTickets(p);
+    const amount = bottomLine(r, ticketing);
 
     // macro split bar
     // No drink split to show when the venue runs the bar.
@@ -84,9 +97,10 @@ const partyCards = computed<PartyCard[]>(() => {
       where,
       dateLabel,
       guests: p.settings.guests,
-      accepted,
-      profit,
-      loss: avgProfit < 0,
+      accepted: ticketing ? accepted : null,
+      profit: formatEuro(amount),
+      loss: ticketing && amount < 0,
+      ticketing,
       bar,
       party: p,
     };
@@ -187,7 +201,7 @@ async function handleDelete(e: Event, id: number): Promise<void> {
                 <Icon name="users" :size="13" class="party-card__icon" />
                 <span class="party-card__value">{{ p.guests }}</span>
               </div>
-              <div class="party-card__kpi">
+              <div v-if="p.accepted !== null" class="party-card__kpi">
                 <Icon name="heart" :size="13" class="party-card__icon" />
                 <span class="party-card__value party-card__value--good">{{
                   p.accepted
@@ -197,11 +211,10 @@ async function handleDelete(e: Event, id: number): Promise<void> {
               <div class="party-card__profit">
                 <span
                   class="party-card__value"
-                  :class="
-                    p.loss
-                      ? 'party-card__value--bad'
-                      : 'party-card__value--good'
-                  "
+                  :class="{
+                    'party-card__value--bad': p.loss,
+                    'party-card__value--good': p.ticketing && !p.loss,
+                  }"
                   >{{ p.profit }}</span
                 >
               </div>
@@ -224,12 +237,18 @@ async function handleDelete(e: Event, id: number): Promise<void> {
         </div>
 
         <!-- new party card -->
-        <button class="home-new" @click="store.createParty()">
+        <button class="home-new" @click="choosingMode = true">
           <IconTile icon="plus" :size="46" :icon-size="22" />
           <span class="home-new__label">New party</span>
         </button>
       </div>
     </div>
+
+    <PartyModeModal
+      :open="choosingMode"
+      @close="choosingMode = false"
+      @pick="createWithMode"
+    />
 
     <AppFooter />
   </div>

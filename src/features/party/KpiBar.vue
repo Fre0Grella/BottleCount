@@ -14,7 +14,11 @@ const kpis = computed(() => {
 
 <template>
   <!-- Desktop: 4-column grid -->
-  <div v-if="store.state.device === 'desktop'" class="kpis kpis--grid">
+  <div
+    v-if="store.state.device === 'desktop'"
+    class="kpis kpis--grid"
+    :style="{ gridTemplateColumns: `repeat(${kpis.length}, 1fr)` }"
+  >
     <div v-for="k in kpis" :key="k.label" class="kpi">
       <div class="kpi__head">
         <Icon :name="k.icon" :size="15" />

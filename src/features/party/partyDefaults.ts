@@ -17,8 +17,19 @@ import type { Party, PartyMenu } from '../../lib/types';
  * and an old one would disagree about what an absent field means.
  */
 
+/**
+ * What the host wants the app for, asked when a party is created: only the
+ * drinks (the venue sells no tickets through us), only tickets and guests (the
+ * venue runs the bar), or both. It only sets the two switches below, which the
+ * Plan tab can flip later.
+ */
+export type PartyMode = 'drinks' | 'tickets' | 'everything';
+
 /** A new party, as the planner creates it. */
-export function newParty(now: Date = new Date()): Party {
+export function newParty(
+  now: Date = new Date(),
+  mode: PartyMode = 'everything',
+): Party {
   return {
     name: 'New party',
     date: localIsoDate(now),
@@ -41,7 +52,8 @@ export function newParty(now: Date = new Date()): Party {
     checked: {},
     allowForward: true,
     includeSnacks: true,
-    barManaged: true,
+    barManaged: mode !== 'tickets',
+    ticketing: mode !== 'drinks',
     payment: emptyPaymentDetails(),
     details: emptyDetails(),
     groupChat: emptyGroupChat(),

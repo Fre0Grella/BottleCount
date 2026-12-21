@@ -9,10 +9,12 @@ import Card from '../../components/ui/Card.vue';
 import IconTile from '../../components/ui/IconTile.vue';
 import { categoryIcon } from './ingredientTypes';
 import { quantityByName } from './shopping';
+import MenuHelpModal from './MenuHelpModal.vue';
 import Slider from '../../components/ui/Slider.vue';
 import { segColor } from '../../lib/display';
 
 const store = useStore();
+const helpOpen = ref(false);
 
 // ── Recipe info popovers ──────────────────────────────────────────────────────
 
@@ -100,7 +102,17 @@ function toggleSpirit(cat: string, spirit: string): void {
         <span class="menu-mix__hint"
           >drag bars · pin to lock · rest auto-balances</span
         >
+        <button
+          type="button"
+          title="How this works"
+          aria-label="How this works"
+          class="menu-icon-btn menu-icon-btn--lg menu-chev"
+          @click="helpOpen = true"
+        >
+          <Icon name="info" :size="16" />
+        </button>
       </div>
+      <MenuHelpModal :open="helpOpen" @close="helpOpen = false" />
 
       <!-- Stacked bar -->
       <div class="menu-mix__bar">

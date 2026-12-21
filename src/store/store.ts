@@ -1,13 +1,22 @@
 import { ticketState } from '../../shared/tickets';
 import { deleteRemoteParty } from '../lib/api/parties';
 import { defaultExtras, loadCatalog } from '../features/menu/catalog';
-import { calculate, planFor, runsBar } from '../features/party/core';
+import {
+  calculate,
+  planFor,
+  runsBar,
+  sellsTickets,
+} from '../features/party/core';
 import { db } from '../lib/db';
 import { watchDevice } from '../lib/device';
 import * as guests from '../features/guests/guestList';
 import * as menu from '../features/menu/menu';
 import * as partyCatalogs from '../features/menu/partyCatalog';
-import { newParty, upgradeParty } from '../features/party/partyDefaults';
+import {
+  newParty,
+  upgradeParty,
+  type PartyMode,
+} from '../features/party/partyDefaults';
 import { setMaxCapacity, toggleMaxCapacity } from '../features/party/planEdits';
 import { fetchSession } from '../features/account/session';
 import * as sharing from '../features/sharing/sharing';
@@ -136,8 +145,8 @@ function toggleTheme(): void {
 
 // ── Party lifecycle ────────────────────────────────────────────────────────
 
-async function createParty(): Promise<void> {
-  const party = newParty();
+async function createParty(mode?: PartyMode): Promise<void> {
+  const party = newParty(new Date(), mode);
   party.id = await db.parties.add(party);
   state.parties.push(party);
   openParty(party.id);
@@ -203,6 +212,13 @@ function toggleBarManaged(): void {
   });
 }
 
+/** Tickets and guests on or off. The guest list is kept either way. */
+function toggleTicketing(): void {
+  update((p) => {
+    p.ticketing = !sellsTickets(p);
+  });
+}
+
 function toggleChecked(name: string): void {
   update((p) => {
     p.checked[name] = !p.checked[name];
@@ -260,7 +276,7 @@ function calcForParty(p: Party): CalculationResult {
     menu: p.menu,
   };
   return calculate(
-    planFor(settings, runsBar(p)),
+    planFor(settings, runsBar(p), sellsTickets(p)),
     partyCatalogs.partyCatalog(p),
   );
 }
@@ -344,6 +360,7 @@ export const store = {
   toggleLock,
   toggleSnacks,
   toggleBarManaged,
+  toggleTicketing,
   toggleMaxCapacity,
   setMaxCapacity,
   addBottle: onMenu(menu.addBottle),

@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { IDBKeyRange, indexedDB } from 'fake-indexeddb';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BottleCountDB } from './db';
-import { upgradeParty } from '../features/party/partyDefaults';
+import { newParty, upgradeParty } from '../features/party/partyDefaults';
 import { ticketCode } from '../features/tickets/ticket';
 import type { Party } from './types';
 
@@ -189,6 +189,7 @@ describe('the version 4 upgrade', () => {
     expect(p.settings.guests).toBe(80);
     expect(p.includeSnacks).toBe(true);
     expect(p.barManaged).toBe(true);
+    expect(p.ticketing).toBe(true);
     expect(p.payment).toEqual({
       paypal: '',
       satispay: '',
@@ -297,6 +298,16 @@ describe('the version 4 upgrade', () => {
     await db.parties.add({ name: 'x' } as Party);
     expect(await db.parties.count()).toBe(1);
     db.close();
+  });
+});
+
+describe('newParty', () => {
+  it('sets the bar and tickets switches from what the party is for', () => {
+    const pick = (p: Party) => [p.barManaged, p.ticketing];
+    expect(pick(newParty(undefined, 'drinks'))).toEqual([true, false]);
+    expect(pick(newParty(undefined, 'tickets'))).toEqual([false, true]);
+    expect(pick(newParty(undefined, 'everything'))).toEqual([true, true]);
+    expect(pick(newParty())).toEqual([true, true]);
   });
 });
 
