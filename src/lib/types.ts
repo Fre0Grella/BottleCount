@@ -1,10 +1,7 @@
 import type { FeatureSet } from '../../shared/tiers';
 import type { InviteStatus } from '../../shared/invites';
-import type { PaymentDetails } from '../../shared/payments';
-import type { Venue } from '../../shared/collab';
+import type { PartyDocument, Venue } from '../../shared/collab';
 import type { PartyPhotos } from '../../shared/coverPhotos';
-import type { PartyDetails } from '../../shared/details';
-import type { GroupChat } from '../../shared/groupChat';
 import type {
   Catalog,
   Cocktail,
@@ -141,7 +138,19 @@ export interface Invite {
 /** Drink menu stored per party — same shape as Settings['menu'] */
 export type PartyMenu = Record<string, CategoryEntry>;
 
-export interface Party {
+/** The fields a party shares with its server document, documented there. */
+type SharedFields =
+  | 'locks'
+  | 'checked'
+  | 'allowForward'
+  | 'includeSnacks'
+  | 'barManaged'
+  | 'ticketing'
+  | 'payment'
+  | 'details'
+  | 'groupChat';
+
+export interface Party extends Pick<PartyDocument, SharedFields> {
   id?: number;
   name: string;
   date: string;
@@ -154,22 +163,6 @@ export interface Party {
   menu: PartyMenu; // existing type (Record<string, CategoryEntry>)
   /** Copies of the catalog entries the party uses (features/menu/partyCatalog.ts). */
   catalog: Catalog;
-  locks: Record<string, boolean>; // keys 'm:Cat' and 's:Cat:Spirit'
-  checked: Record<string, boolean>; // shopping check-off
-  allowForward: boolean;
-  includeSnacks: boolean; // include snack items in shopping/costs
-  /**
-   * False when the venue runs the bar: no menu, no shopping list, no drink
-   * costs. The menu is kept, so switching back restores it. Read it through
-   * `runsBar()` in `core.ts` — a party synced from a server that predates the
-   * field arrives without it, and that means true.
-   */
-  barManaged: boolean;
-  payment: PaymentDetails;
-  /** What guests read on the invite page beyond the card; see shared/details.ts. */
-  details: PartyDetails;
-  /** The group chat confirmed guests are offered; see shared/groupChat.ts. */
-  groupChat: GroupChat;
   invites: Invite[];
   /**
    * Set once the host turns the invite link on. Holds what the browser needs to

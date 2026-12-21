@@ -109,16 +109,24 @@ export interface PartyDocument {
    * price differs (shared/catalog.ts). Absent on older documents: empty.
    */
   catalog: Catalog;
+  /** Menu locks, keyed 'm:Cat' and 's:Cat:Spirit'. */
   locks: Record<string, boolean>;
+  /** Shopping check-off. */
   checked: Record<string, boolean>;
   allowForward: boolean;
+  /** Whether snacks count in shopping and costs. */
   includeSnacks: boolean;
   /**
    * False when the venue runs the bar, which switches off all drink planning.
    * The menu is kept, so turning it back on restores it. Absent on documents
-   * stored before it existed, which read as true.
+   * stored before it existed, which read as true: read it through `runsBar()`.
    */
   barManaged: boolean;
+  /**
+   * False when the host only plans drinks: no tickets, guest list or invite
+   * page. Absent reads as true: read it through `sellsTickets()`.
+   */
+  ticketing: boolean;
   /** Where guests pay the host. Public to confirmed guests; see `payments.ts`. */
   payment: PaymentDetails;
   /** The description and practical info. Public to the link; see `details.ts`. */
@@ -142,6 +150,7 @@ export const DOCUMENT_FIELDS = [
   'allowForward',
   'includeSnacks',
   'barManaged',
+  'ticketing',
   'payment',
   'details',
   'groupChat',
@@ -242,6 +251,7 @@ export function normaliseDocument(value: unknown): PartyDocument {
     allowForward: d['allowForward'] !== false,
     includeSnacks: d['includeSnacks'] !== false,
     barManaged: d['barManaged'] !== false,
+    ticketing: d['ticketing'] !== false,
     // These end up on a page every confirmed guest opens, so an identifier that
     // does not validate is dropped rather than stored.
     payment: sanitisePaymentDetails(d['payment']),

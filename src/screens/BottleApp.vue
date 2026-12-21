@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, computed } from 'vue';
 import { useStore } from '../store/store';
-import { runsBar } from '../features/party/core';
+import { offersTab } from '../features/party/core';
 import Icon from '../components/ui/Icon.vue';
 import Logo from '../components/ui/Logo.vue';
 import AppFooter from '../components/site/AppFooter.vue';
@@ -30,22 +30,18 @@ onMounted(() => {
   void store.load();
 });
 
-// When the venue runs the bar there is no menu to plan and nothing to buy, so
-// those two tabs go rather than showing screens that no longer mean anything.
-const barTabs = new Set(['menu', 'shop']);
-const planningDrinks = computed(() => {
-  const p = store.activeParty();
-  return p ? runsBar(p) : true;
-});
-
 /**
- * The tab to render. Falls back to Plan when the open one was hidden — the
- * switch was just flipped here, or by a co-organiser on another device.
+ * Whether the open party offers a tab. The tab to render falls back to Plan
+ * when the open one was hidden — a switch was just flipped here, or by a
+ * co-organiser on another device.
  */
+function tabShown(key: string): boolean {
+  const p = store.activeParty();
+  return p ? offersTab(p, key) : true;
+}
+
 const shownTab = computed(() =>
-  !planningDrinks.value && barTabs.has(store.state.tab)
-    ? 'plan'
-    : store.state.tab,
+  tabShown(store.state.tab) ? store.state.tab : 'plan',
 );
 
 const tabs = computed(() => {
@@ -57,7 +53,7 @@ const tabs = computed(() => {
     { key: 'guests' as const, label: 'Guests', icon: 'users' as const },
     { key: 'preview' as const, label: 'Preview', icon: 'eye' as const },
   ]
-    .filter((t) => planningDrinks.value || !barTabs.has(t.key))
+    .filter((t) => tabShown(t.key))
     .map((t) => ({ ...t, active: active === t.key }));
 });
 </script>

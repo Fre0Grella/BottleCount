@@ -29,6 +29,16 @@ describe('parseDocument', () => {
     });
   });
 
+  describe('ticketing', () => {
+    it('keeps "just the drinks", and reads an older document as tickets on', () => {
+      expect(parsed({ ...aDocument(), ticketing: false })?.ticketing).toBe(
+        false,
+      );
+      const { ticketing: _omitted, ...older } = aDocument();
+      expect(parsed(older)?.ticketing).toBe(true);
+    });
+  });
+
   describe('catalog', () => {
     // A party carries copies of the entries it uses that are not preset, so a
     // co-organiser computes the same costs (shared/catalog.ts).

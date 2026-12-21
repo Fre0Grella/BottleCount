@@ -32,6 +32,7 @@ function aParty(): Party {
     allowForward: true,
     includeSnacks: true,
     barManaged: true,
+    ticketing: true,
     payment: emptyPaymentDetails(),
     details: emptyDetails(),
     groupChat: emptyGroupChat(),

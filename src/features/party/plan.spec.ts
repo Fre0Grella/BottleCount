@@ -30,9 +30,11 @@ function result(over: Partial<CalculationResult> = {}): CalculationResult {
 function party(
   over: Partial<Party['settings']> = {},
   barManaged = true,
-): Pick<Party, 'barManaged' | 'settings'> {
+  ticketing = true,
+): Pick<Party, 'barManaged' | 'ticketing' | 'settings'> {
   return {
     barManaged,
+    ticketing,
     settings: {
       guests: 40,
       ticket_price: 15,
@@ -128,6 +130,21 @@ describe('pnlRows', () => {
       'Net profit',
     ]);
   });
+
+  it('ends on the total cost, with no revenue, when there are no tickets', () => {
+    const rows = pnlRows(
+      result({ revenue: 0, profit_min: -600, profit_max: -500 }),
+      party().settings,
+      true,
+      false,
+    );
+    expect(labels(rows)).toEqual(['Drinks', 'Fixed costs', 'Total cost']);
+    expect(rows[2]).toEqual({
+      label: 'Total cost',
+      amount: 550,
+      kind: 'profit',
+    });
+  });
 });
 
 describe('partyKpis', () => {
@@ -148,6 +165,11 @@ describe('partyKpis', () => {
     expect(spend.value).toBe(
       partyKpis(party({}, false), result({ fixed_costs: 450 }))[0].value,
     );
+  });
+
+  it('shows only the spend when there are no tickets', () => {
+    const kpis = partyKpis(party({}, true, false), result());
+    expect(kpis.map((k) => k.label)).toEqual(['Spend']);
   });
 
   it('says how many more guests break even, or that it never does', () => {

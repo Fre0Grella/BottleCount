@@ -56,6 +56,7 @@ function aParty(id: number, remoteId: string | null): Party {
     allowForward: true,
     includeSnacks: true,
     barManaged: true,
+    ticketing: true,
     payment: emptyPaymentDetails(),
     details: emptyDetails(),
     groupChat: emptyGroupChat(),
